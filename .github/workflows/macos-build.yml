@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   build-macos:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
     env:
       FLUTTER_VERSION: 3.47.7
@@ -170,7 +170,7 @@ jobs:
           cat > "$NOTES_FILE" <<EOF
           ## DSH Go for macOS (Apple Silicon \`arm64\` · 仅远程主机模式)
 
-          由 GitHub Actions（\`macos-26\` runner）基于提交 \`${GITHUB_SHA::7}\`（上游 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) \`v${APP_VERSION}\`，遵循 **GNU AGPL-3.0** 协议）自动编译构建：
+          由 GitHub Actions（\`macos-15\` runner）基于提交 \`${GITHUB_SHA::7}\`（上游 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) \`v${APP_VERSION}\`，遵循 **GNU AGPL-3.0** 协议）自动编译构建：
 
           - **纯远程主机模式**：移除移动端本机引擎依赖，保留完整 **SSH 直连** 与 **DSH Remote（端到端加密中继 + WebRTC P2P）** 远程主机管理、对话、终端、插件与酒馆功能。
           - **macOS 桌面端适配**：支持宽屏三栏布局、标准 macOS 菜单与快捷键（\`Cmd+C/V/X/A/Z/W/M/Q\`）、鼠标滚轮与触控板双指滚动接管、\`WKWebView\`、\`PDFKit\` 及本地 \`0600\` 凭据存储。
