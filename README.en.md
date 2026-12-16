@@ -13,6 +13,7 @@
 >   xattr -cr "/Applications/DSH Go.app"
 >   ```
 > - **Build from source** (no Xcode.app required): see [app/macos/README.md](app/macos/README.md) and [tooling/macos/build-macos.sh](tooling/macos/build-macos.sh)
+> - **Support the original author**: If you find this useful, please consider starring the upstream repo [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) ⭐!
 
 <p align="center">
   <a href="https://github.com/1103523042-svg/dsh-go-macos/releases/latest"><img alt="Download macOS Apple Silicon DMG" src="https://img.shields.io/badge/macOS%20Apple%20Silicon-Download%20DMG-4B67B4?style=for-the-badge&logo=apple&logoColor=white&labelColor=2B3245"></a>&emsp;<a href="app/macos/README.md"><img alt="macOS Build Guide" src="https://img.shields.io/badge/macOS-Build%20Guide-4B67B4?style=for-the-badge&labelColor=2B3245"></a>

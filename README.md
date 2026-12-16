@@ -13,6 +13,7 @@
 >   xattr -cr "/Applications/DSH Go.app"
 >   ```
 > - **从源码自行构建**（无需完整 Xcode.app）：见 [app/macos/README.md](app/macos/README.md) 与 [tooling/macos/build-macos.sh](tooling/macos/build-macos.sh)
+> - **支持原作者**：如果觉得好用，别忘了去上游仓库 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) 给原作者点个 Star ⭐！
 
 <p align="center">
   <a href="https://github.com/1103523042-svg/dsh-go-macos/releases/latest"><img alt="下载 macOS Apple Silicon DMG" src="https://img.shields.io/badge/macOS%20Apple%20Silicon-%E4%B8%8B%E8%BD%BD%20DMG-4B67B4?style=for-the-badge&logo=apple&logoColor=white&labelColor=2B3245"></a>&emsp;<a href="app/macos/README.md"><img alt="macOS 桌面版说明" src="https://img.shields.io/badge/macOS-%E8%AF%B4%E6%98%8E%E4%B8%8E%E6%9E%84%E5%BB%BA-4B67B4?style=for-the-badge&labelColor=2B3245"></a>
