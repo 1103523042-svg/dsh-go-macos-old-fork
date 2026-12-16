@@ -1,0 +1,214 @@
+# Builds the native macOS Apple Silicon (arm64) remote-only desktop app,
+# packages it into a DMG with SHA-256 checksum, uploads build artifacts, and
+# publishes a GitHub Release on `v*-macos*` tags or manual `release_tag` input.
+name: macOS Desktop Build & Release
+
+on:
+  push:
+    branches: [feat/macos-remote]
+    tags:
+      - 'v*-macos*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Optional tag name to publish/update a GitHub Release (e.g. v2.0.0-macos.2). Leave empty to only build & upload artifact.
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      FLUTTER_VERSION: 3.47.7
+      FLUTTER_SHA256: dd9da574c3168460550117eb0e8dd0313ae934fabf64a82a6d557fff5fd1422e
+      FLUTTER_STORAGE_BASE_URL: https://storage.googleapis.com
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show macOS toolchain
+        run: |
+          sw_vers
+          uname -m
+          swift --version
+          xcrun --sdk macosx --show-sdk-path
+
+      - name: Restore Flutter SDK
+        id: flutter-sdk
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/flutter-macos-sdk
+          key: ${{ runner.os }}-${{ runner.arch }}-flutter-macos-${{ env.FLUTTER_VERSION }}-${{ env.FLUTTER_SHA256 }}
+
+      - name: Install Flutter SDK
+        if: steps.flutter-sdk.outputs.cache-hit != 'true'
+        run: |
+          archive="flutter_macos_arm64_${FLUTTER_VERSION}-stable.zip"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/$archive"
+          echo "$FLUTTER_SHA256  $RUNNER_TEMP/$archive" | shasum -a 256 -c -
+          mkdir -p ~/flutter-macos-sdk
+          unzip -q "$RUNNER_TEMP/$archive" \
+            -x 'flutter/bin/cache/artifacts/engine/android-*/*' \
+            -x 'flutter/bin/cache/artifacts/engine/ios*/*' \
+            -d ~/flutter-macos-sdk
+
+      - name: Save Flutter SDK cache
+        if: steps.flutter-sdk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/flutter-macos-sdk
+          key: ${{ steps.flutter-sdk.outputs.cache-primary-key }}
+
+      - name: Add Flutter to PATH
+        run: echo "$HOME/flutter-macos-sdk/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Restore pub cache
+        id: pub-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-${{ runner.arch }}-pub-${{ hashFiles('app/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-pub-
+
+      - name: Resolve Dart dependencies and analyze
+        working-directory: app
+        run: |
+          flutter --version
+          flutter config --no-analytics --enable-macos-desktop
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub test/secrets/secure_storage_test.dart
+
+      - name: Save pub cache
+        if: steps.pub-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: ${{ steps.pub-cache.outputs.cache-primary-key }}
+
+      - name: Build macOS desktop app
+        run: |
+          bash tooling/macos/build-macos.sh
+          file "app/build/macos/DSH Go.app/Contents/MacOS/DSH Go"
+          codesign --verify --deep --strict --verbose=2 "app/build/macos/DSH Go.app"
+
+      - name: Package DMG and checksum
+        id: package
+        run: |
+          APP_VERSION="$(python3 -c "import re, pathlib; text = pathlib.Path('app/pubspec.yaml').read_text(); m = re.search(r'^version:\s*([^+\s]+)', text, re.M); print(m.group(1))")"
+          DIST_DIR="$RUNNER_TEMP/dist"
+          STAGE_DIR="$RUNNER_TEMP/dmg-stage"
+          DMG_NAME="DSH-Go-${APP_VERSION}-macos-arm64.dmg"
+          DMG_PATH="$DIST_DIR/$DMG_NAME"
+          SHA_PATH="$DIST_DIR/SHA256SUMS.txt"
+
+          rm -rf "$DIST_DIR" "$STAGE_DIR"
+          mkdir -p "$DIST_DIR" "$STAGE_DIR"
+          cp -R "app/build/macos/DSH Go.app" "$STAGE_DIR/DSH Go.app"
+          ln -s /Applications "$STAGE_DIR/Applications"
+
+          hdiutil create -volname "DSH Go" -srcfolder "$STAGE_DIR" -ov -format UDZO "$DMG_PATH"
+          (cd "$DIST_DIR" && shasum -a 256 "$DMG_NAME" > SHA256SUMS.txt)
+          SHA256="$(awk '{print $1}' "$SHA_PATH")"
+          SIZE_MB="$(du -m "$DMG_PATH" | awk '{print $1}')"
+
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "dmg_name=$DMG_NAME" >> "$GITHUB_OUTPUT"
+          echo "dmg_path=$DMG_PATH" >> "$GITHUB_OUTPUT"
+          echo "sha_path=$SHA_PATH" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "size_mb=$SIZE_MB" >> "$GITHUB_OUTPUT"
+          cat "$SHA_PATH"
+
+      - name: Upload DMG build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: DSH-Go-${{ steps.package.outputs.app_version }}-macos-arm64
+          path: |
+            ${{ steps.package.outputs.dmg_path }}
+            ${{ steps.package.outputs.sha_path }}
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Determine release tag
+        id: release
+        run: |
+          TAG=""
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${{ inputs.release_tag }}" ]]; then
+            TAG="${{ inputs.release_tag }}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        if: steps.release.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          APP_VERSION: ${{ steps.package.outputs.app_version }}
+          DMG_NAME: ${{ steps.package.outputs.dmg_name }}
+          DMG_PATH: ${{ steps.package.outputs.dmg_path }}
+          SHA_PATH: ${{ steps.package.outputs.sha_path }}
+          SHA256: ${{ steps.package.outputs.sha256 }}
+          SIZE_MB: ${{ steps.package.outputs.size_mb }}
+        run: |
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+          cat > "$NOTES_FILE" <<EOF
+          ## DSH Go for macOS (Apple Silicon \`arm64\` · 仅远程主机模式)
+
+          由 GitHub Actions（\`macos-26\` runner）基于提交 \`${GITHUB_SHA::7}\`（上游 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) \`v${APP_VERSION}\`，遵循 **GNU AGPL-3.0** 协议）自动编译构建：
+
+          - **纯远程主机模式**：移除移动端本机引擎依赖，保留完整 **SSH 直连** 与 **DSH Remote（端到端加密中继 + WebRTC P2P）** 远程主机管理、对话、终端、插件与酒馆功能。
+          - **macOS 桌面端适配**：支持宽屏三栏布局、标准 macOS 菜单与快捷键（\`Cmd+C/V/X/A/Z/W/M/Q\`）、鼠标滚轮与触控板双指滚动接管、\`WKWebView\`、\`PDFKit\` 及本地 \`0600\` 凭据存储。
+          - **体验与稳定性修复**：
+            - 修复工具内联图片（如 \`read_image\` 查看图片）滑出视口后缩略图缓存丢失、重新解码导致卡顿与高度突变弹回的问题；
+            - 修复 macOS 鼠标滚轮 / 触控板滑动及 \`/goal\` 后台任务回调与流式跟底冲突导致的视口回弹；
+            - 包含 Dart 3.13.5 AOT \`LICM\` 空检查外提闪退（\`dart-lang/sdk#63413\`）修复与规避。
+
+          ### 系统要求
+          - **芯片**：Apple Silicon（M1 / M2 / M3 / M4，\`arm64\`；暂未提供 Intel 预编译包）
+          - **系统**：macOS 12 及以上
+
+          ### 安装与首次打开说明
+          1. 下载下方 \`${DMG_NAME}\` 并双击挂载。
+          2. 将 \`DSH Go.app\` 拖入右侧 \`Applications\`（应用程序）文件夹。
+          3. **如首次打开提示「已损坏」或「无法验证开发者」**：本安装包采用本地 ad-hoc 签名（无 Apple Developer 公证），请任选其一放行：
+             - **推荐（终端一条命令）**：清除下载隔离属性后重新打开：
+               \`\`\`bash
+               xattr -cr "/Applications/DSH Go.app"
+               \`\`\`
+             - **或系统设置放行**：打开「系统设置 → 隐私与安全性」，在底部找到被拦截的 \`DSH Go\` 点击「仍要打开」。
+
+          ### 校验与构建透明性
+          - 文件：\`${DMG_NAME}\`（约 ${SIZE_MB} MB）
+          - SHA-256：\`${SHA256}\`（同步见附件 \`SHA256SUMS.txt\`）
+          - 构建日志：[GitHub Actions Run #${GITHUB_RUN_NUMBER}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})
+          - 源码自编译指南：[app/macos/README.md](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/feat/macos-remote/app/macos/README.md)
+          EOF
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$DMG_PATH" "$SHA_PATH" --clobber
+            gh release edit "$RELEASE_TAG" \
+              --title "DSH Go ${RELEASE_TAG} (macOS Apple Silicon · 远程主机版)" \
+              --notes-file "$NOTES_FILE"
+          else
+            gh release create "$RELEASE_TAG" "$DMG_PATH" "$SHA_PATH" \
+              --target "$GITHUB_SHA" \
+              --title "DSH Go ${RELEASE_TAG} (macOS Apple Silicon · 远程主机版)" \
+              --notes-file "$NOTES_FILE" \
+              --latest
+          fi
