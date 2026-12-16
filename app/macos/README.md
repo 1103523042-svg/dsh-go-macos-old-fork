@@ -4,7 +4,7 @@
 
 ## 直接安装（推荐）
 
-1. 前往 [Releases](https://github.com/1103523042-svg/dsh-Go/releases/latest) 下载最新的 `DSH-Go-*-macos-arm64.dmg`（仅支持 Apple Silicon `M1/M2/M3/M4`，macOS 12+）。
+1. 前往 [Releases](https://github.com/1103523042-svg/dsh-go-macos/releases/latest) 下载最新的 `DSH-Go-*-macos-arm64.dmg`（仅支持 Apple Silicon `M1/M2/M3/M4`，macOS 12+）。
 2. 双击 DMG，将 `DSH Go.app` 拖入「应用程序（Applications）」文件夹。
 3. **首次打开防拦截提示**：安装包为本地 ad-hoc 签名（无 Apple Developer 公证）。如果首次打开时系统提示「已损坏」或「无法验证开发者」，请任选其一：
    - 在终端执行一次清除隔离属性后重新打开：
