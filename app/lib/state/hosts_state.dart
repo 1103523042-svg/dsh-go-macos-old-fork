@@ -539,8 +539,11 @@ typedef UrlOpener = Future<bool> Function(Uri url);
 
 final urlOpenerProvider = Provider<UrlOpener>(
   (ref) => (url) async {
-    // HarmonyOS's url_launcher answers the in-app mode with a developer's toast.
-    if (Platform.operatingSystem == 'ohos') return launchUrl(url, mode: LaunchMode.externalApplication);
+    // HarmonyOS's url_launcher answers the in-app mode with a developer's toast;
+    // macOS opens links in the default desktop browser.
+    if (Platform.operatingSystem == 'ohos' || Platform.isMacOS) {
+      return launchUrl(url, mode: LaunchMode.externalApplication);
+    }
     try {
       return await launchUrl(url, mode: LaunchMode.inAppBrowserView);
     } catch (_) {

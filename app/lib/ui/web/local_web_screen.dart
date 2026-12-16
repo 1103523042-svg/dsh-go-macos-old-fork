@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
-import '../../runtime/local_footprint.dart';
 import '../../state/engine_control.dart';
 import '../../state/settings_state.dart';
 import '../common/empty_view.dart';
@@ -80,7 +79,7 @@ class _NotRunning extends ConsumerWidget {
     final failed = phase == RuntimePhase.error;
     // Nothing on this phone: the one way forward is installing it (or, on a
     // build without the runtime, a remote host).
-    final missing = state.status.runtimeMissing;
+    final missing = state.noLocalRuntime;
     final missingCopy = localMissingCopy(context.l10n, available: state.available);
     return AppPage(
       title: context.l10n.commonWeb,

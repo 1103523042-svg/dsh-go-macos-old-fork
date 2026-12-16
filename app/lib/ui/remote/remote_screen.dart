@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../remote/relay/relay_backend.dart';
-import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/account_api.dart' show AccountProfile;
 import '../../state/app_info.dart';
@@ -130,7 +129,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
     final saved = await Navigator.of(context)
         .push<SshHostConfig>(MaterialPageRoute(builder: (_) => const SshHostFormPage()));
     if (saved == null || !mounted) return;
-    final nothingHere = ref.read(localRuntimeProvider).status.runtimeMissing;
+    final nothingHere = ref.read(localRuntimeProvider).noLocalRuntime;
     if (nothingHere && ref.read(activeHostProvider).isLocal) await _use(HostRef.ssh(saved.id));
   }
 
@@ -341,7 +340,7 @@ class _ActiveCard extends ConsumerWidget {
     void reconnect() => ref.read(remoteConnectionProvider(active).notifier).retry();
     final failed = status.phase == HostLinkPhase.failed && error != null;
     // No runtime on this phone: 本机 is nowhere to go back to.
-    final canGoLocal = ref.watch(localRuntimeProvider.select((s) => !s.status.runtimeMissing));
+    final canGoLocal = ref.watch(localRuntimeProvider.select((s) => !s.noLocalRuntime));
     return OverviewCard(
       leading: OverviewGlyph(hostKindIcon(active.kind), tint: hostKindTint(active.kind)),
       title: Text(l10n.remoteActiveHost(name)),

@@ -7,7 +7,6 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
-import '../../runtime/local_footprint.dart';
 import '../../state/android_features.dart';
 import '../../state/engine_control.dart';
 import '../../state/runtime_capabilities_state.dart';
@@ -98,7 +97,7 @@ class EngineScreen extends ConsumerWidget {
     final failureCard = EngineFailureCard.visibleFor(status);
     final error = status.phase == RuntimePhase.error;
     // Nothing on this phone yet: no log to show, nothing to reset.
-    final missing = status.runtimeMissing;
+    final missing = state.noLocalRuntime;
 
     return AppPage(
       title: l10n.phoneEngineTitle,

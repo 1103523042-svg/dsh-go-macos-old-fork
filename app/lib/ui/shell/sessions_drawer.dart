@@ -15,7 +15,6 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
-import '../../runtime/local_footprint.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/bots_state.dart';
 import '../../state/connection_state.dart';
@@ -883,7 +882,10 @@ class _EmptyState extends ConsumerWidget {
     final l10n = context.l10n;
     final host = ref.watch(activeHostProvider);
     if (!host.isLocal) return _RemoteEmptyState(host: host);
-    final status = ref.watch(localRuntimeProvider.select((s) => s.status));
+    final runtime = ref.watch(
+      localRuntimeProvider.select((s) => (status: s.status, available: s.available, noLocal: s.noLocalRuntime)),
+    );
+    final status = runtime.status;
     if (status.rootMaintenanceEnabled) {
       return _Centered(
         child: EmptyView(
@@ -920,13 +922,13 @@ class _EmptyState extends ConsumerWidget {
         actionLabel: l10n.shellStartEngine,
         onAction: () => unawaited(EngineControl.ensureStarted(ProviderScope.containerOf(context))),
       ),
-      RuntimePhase.notInstalled when status.runtimeMissing => switch (localMissingCopy(
+      RuntimePhase.notInstalled when runtime.noLocal => switch (localMissingCopy(
         l10n,
-        available: ref.watch(localRuntimeProvider.select((s) => s.available)),
+        available: runtime.available,
       )) {
         final copy => EmptyView(
           compact: true,
-          icon: AppIcons.thisPhone,
+          icon: runtime.available ? AppIcons.thisPhone : AppIcons.computer,
           title: copy.title,
           actionLabel: copy.action,
           onAction: () => unawaited(openLocalInstall(context)),

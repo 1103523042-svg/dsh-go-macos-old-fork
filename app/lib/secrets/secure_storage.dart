@@ -26,26 +26,29 @@ class AppSecureStorage {
   final String? _platform;
   static const _channel = MethodChannel('dsh/secrets');
 
-  bool get _ohos => _injected == null && (_platform ?? Platform.operatingSystem) == 'ohos';
+  String get _effectivePlatform => _platform ?? Platform.operatingSystem;
+  bool get _ohos => _injected == null && _effectivePlatform == 'ohos';
+  bool get _useChannel =>
+      _ohos || (_injected == null && _effectivePlatform == 'macos' && !Platform.environment.containsKey('FLUTTER_TEST'));
   FlutterSecureStorage get _fallback =>
       _injected ??
       const FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device));
 
   Future<String?> read({required String key}) async {
-    if (!_ohos) return _fallback.read(key: key);
+    if (!_useChannel) return _fallback.read(key: key);
     final value = await _channel.invokeMethod<Object?>('read', {'key': key});
     if (value == null || value is String) return value as String?;
     throw const FormatException('Invalid secret-storage response');
   }
 
   Future<void> write({required String key, required String? value}) async {
-    if (!_ohos) return _fallback.write(key: key, value: value);
+    if (!_useChannel) return _fallback.write(key: key, value: value);
     if (value == null) return delete(key: key);
     await _channel.invokeMethod<void>('write', {'key': key, 'value': value});
   }
 
   Future<void> delete({required String key}) async {
-    if (!_ohos) return _fallback.delete(key: key);
+    if (!_useChannel) return _fallback.delete(key: key);
     await _channel.invokeMethod<void>('delete', {'key': key});
   }
 
@@ -58,7 +61,7 @@ class AppSecureStorage {
   }
 
   Future<Map<String, String>> readAll() async {
-    if (!_ohos) return _fallback.readAll();
+    if (!_useChannel) return _fallback.readAll();
     final value = await _channel.invokeMethod<Object?>('readAll');
     if (value is! Map) throw const FormatException('Invalid secret-storage response');
     final result = <String, String>{};

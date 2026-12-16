@@ -63,7 +63,8 @@ abstract final class DshAppTiming {
 /// How the WebView is drawn before it is ready. Fully see-through would mean
 /// not drawn at all, and on iOS a platform view that isn't drawn has no size
 /// to lay the page out for.
-double get dshAppHiddenOpacity => defaultTargetPlatform == TargetPlatform.iOS ? 0.01 : 0;
+double get dshAppHiddenOpacity =>
+    defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS ? 0.01 : 0;
 
 /// Whether this platform has a WebView (Android, iOS, HarmonyOS through the
 /// fork); desktop builds and tests have none. Tests set

@@ -764,24 +764,33 @@ final petPendingProvider = Provider<List<PetPending>>((ref) {
   final own = focus?.waitingKey;
   final out = <PetPending>[];
   final covered = <(HostRef, String)>{};
+  HostRef? focusHost;
+  String? focusSession;
   if (focus != null && own != null) {
+    focusHost = focus.host;
+    focusSession = focus.sessionId;
     final matched = hostPending
-        .where((p) => p.host == focus.host && p.sessionId == focus.sessionId && p.key == own)
+        .where((p) => p.host == focusHost && p.sessionId == focusSession && p.key == own)
         .firstOrNull;
     out.add(
       PetPending(
-        host: focus.host,
-        sessionId: focus.sessionId,
+        host: focusHost,
+        sessionId: focusSession,
         key: own,
         question: focus.waitingQuestion,
         approvable: focus.waitingApprovable,
         detail: matched?.detail,
       ),
     );
-    covered.add((focus.host, focus.sessionId));
+    covered.add((focusHost, focusSession));
   }
   for (final item in hostPending) {
-    if (focus != null && own != null && item.host == focus.host && item.sessionId == focus.sessionId && item.key == own) {
+    if (focusHost != null &&
+        focusSession != null &&
+        own != null &&
+        item.host == focusHost &&
+        item.sessionId == focusSession &&
+        item.key == own) {
       continue;
     }
     out.add(item);

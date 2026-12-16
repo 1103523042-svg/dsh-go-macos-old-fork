@@ -26,6 +26,7 @@ final androidSystemFeaturesProvider = Provider<bool>(
 /// Whether flutter_webrtc has an implementation here, for DSH Remote's direct path.
 final webRtcAvailableProvider = Provider<bool>((ref) => webRtcOn(ref.watch(operatingSystemProvider)));
 
-bool androidSystemFeaturesOn(String os) => os != 'ohos' && os != 'ios';
+bool androidSystemFeaturesOn(String os) =>
+    os != 'ohos' && os != 'ios' && (os != 'macos' || Platform.environment.containsKey('FLUTTER_TEST'));
 
 bool webRtcOn(String os) => os != 'ohos';

@@ -71,8 +71,13 @@ class LocalRuntimeState {
   final RuntimeNotice? notice;
 
   /// False when this build has no native runtime at all (no `dsh/runtime`
-  /// handler, e.g. HarmonyOS before its engine host lands): only remote hosts.
+  /// handler, e.g. HarmonyOS before its engine host lands or macOS remote-only):
+  /// only remote hosts.
   final bool available;
+
+  /// True when there is no usable local engine: either this build has no local
+  /// runtime at all, or the native side reported it missing.
+  bool get noLocalRuntime => !available || (status.phase == RuntimePhase.notInstalled && status.bundledVersion != null);
 
   /// What this start of the engine reported; cleared when the next one begins.
   final Set<RelocationIssue> relocation;

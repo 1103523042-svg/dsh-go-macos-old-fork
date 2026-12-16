@@ -34,12 +34,16 @@ class HostChip extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final host = ref.watch(activeHostProvider);
-    final name = ref.watch(hostNameProvider(host)) ?? (host.isLocal ? l10n.commonThisPhone : l10n.commonRemoteHost);
+    final localAvailable = ref.watch(localRuntimeProvider.select((s) => s.available));
+    final name = host.isLocal && !localAvailable
+        ? l10n.commonRemoteHost
+        : ref.watch(hostNameProvider(host)) ?? (host.isLocal ? l10n.commonThisPhone : l10n.commonRemoteHost);
     final view = watchHostStatus(ref, host);
+    final statusLabel = host.isLocal && !localAvailable ? l10n.localEnvUseRemote : view.label;
     return Semantics(
       button: true,
       onTap: onTap,
-      label: l10n.remoteHostSwitcherSemantics(name, view.label),
+      label: l10n.remoteHostSwitcherSemantics(name, statusLabel),
       child: ExcludeSemantics(
         child: GlassSurface(
           tier: GlassTier.pill,
@@ -53,7 +57,7 @@ class HostChip extends ConsumerWidget {
               const SizedBox(width: 7),
               Flexible(
                 child: Text(
-                  '$name · ${view.label}',
+                  '$name · $statusLabel',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.tabular(theme.textTheme.labelMedium!.copyWith(color: scheme.onSurfaceVariant)),
