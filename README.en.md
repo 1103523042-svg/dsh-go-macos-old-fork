@@ -2,6 +2,24 @@
   <a href="README.md">简体中文</a> · <b>English</b>
 </p>
 
+> [!IMPORTANT]
+> **DSH Go for macOS (Apple Silicon · Remote-Only Desktop Build)**
+>
+> Community macOS desktop port of [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) (licensed under **GNU AGPL-3.0**). Disables the local mobile engine while keeping full **SSH** and **DSH Remote (E2EE relay + WebRTC P2P)** host management, chat, terminal, plugins, Tavern, 3-pane wide desktop layout, and native macOS shortcuts.
+>
+> - **Download DMG**: [Latest GitHub Release](https://github.com/1103523042-svg/dsh-Go/releases/latest) (Apple Silicon `arm64`, macOS 12+)
+> - **First launch note**: Signed ad-hoc (not Apple-notarized). After dragging `DSH Go.app` to `Applications`, if macOS reports it is damaged or from an unidentified developer, run once in Terminal:
+>   ```bash
+>   xattr -cr "/Applications/DSH Go.app"
+>   ```
+> - **Build from source** (no Xcode.app required): see [app/macos/README.md](app/macos/README.md) and [tooling/macos/build-macos.sh](tooling/macos/build-macos.sh)
+
+<p align="center">
+  <a href="https://github.com/1103523042-svg/dsh-Go/releases/latest"><img alt="Download macOS Apple Silicon DMG" src="https://img.shields.io/badge/macOS%20Apple%20Silicon-Download%20DMG-4B67B4?style=for-the-badge&logo=apple&logoColor=white&labelColor=2B3245"></a>&emsp;<a href="app/macos/README.md"><img alt="macOS Build Guide" src="https://img.shields.io/badge/macOS-Build%20Guide-4B67B4?style=for-the-badge&labelColor=2B3245"></a>
+</p>
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.webp">
@@ -10,10 +28,11 @@
 </p>
 
 <p align="center">
-  A mobile client for DeepSeek Harness across <b>Android · iOS · HarmonyOS</b> (<a href="docs/guide/README.md">user guide</a> · <a href="docs/architecture.md">architecture</a>).
+  A mobile client for DeepSeek Harness across <b>Android · iOS · HarmonyOS</b>, plus a community <b>macOS (remote-only)</b> desktop build on this fork (<a href="docs/guide/README.md">user guide</a> · <a href="docs/architecture.md">architecture</a>).
 </p>
 
 <p align="center">
+  <a href="https://github.com/1103523042-svg/dsh-Go/releases/latest"><img alt="macOS 12+ (arm64)" src="https://img.shields.io/badge/macOS-12%2B%20arm64-4B67B4?style=flat-square&logo=apple&logoColor=white&labelColor=2B3245"></a>
   <a href="https://github.com/ccch1mneyyy/dsh-go/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
   <a href="app/ios/README.md"><img alt="iOS 15+" src="https://img.shields.io/badge/iOS-15%2B-4B67B4?style=flat-square&logo=apple&logoColor=white&labelColor=2B3245"></a>
   <a href="app/ohos/README.md"><img alt="HarmonyOS 7+" src="https://img.shields.io/badge/HarmonyOS-7%2B-4B67B4?style=flat-square&labelColor=2B3245"></a>

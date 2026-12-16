@@ -2,6 +2,24 @@
   <b>简体中文</b> · <a href="README.en.md">English</a>
 </p>
 
+> [!IMPORTANT]
+> **DSH Go macOS 原生桌面版（Apple Silicon · 仅远程主机模式）**
+>
+> 本仓库基于上游 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) 移植为原生 macOS 桌面应用（遵循 **GNU AGPL-3.0** 协议）：移除本机引擎依赖，保留完整 **SSH 直连** 与 **DSH Remote（端到端加密中继 + WebRTC P2P）** 远程主机管理、对话、终端、插件与酒馆功能，支持宽屏三栏布局与标准 macOS 快捷键。
+>
+> - **直接下载 DMG**：前往 [GitHub Releases 最新版本](https://github.com/1103523042-svg/dsh-Go/releases/latest)（Apple Silicon `M1/M2/M3/M4`，macOS 12+）
+> - **首次打开防拦截**：因未经过 Apple Developer 公证，拖入「应用程序」后若提示「已损坏」或「无法验证开发者」，在终端执行一次：
+>   ```bash
+>   xattr -cr "/Applications/DSH Go.app"
+>   ```
+> - **从源码自行构建**（无需完整 Xcode.app）：见 [app/macos/README.md](app/macos/README.md) 与 [tooling/macos/build-macos.sh](tooling/macos/build-macos.sh)
+
+<p align="center">
+  <a href="https://github.com/1103523042-svg/dsh-Go/releases/latest"><img alt="下载 macOS Apple Silicon DMG" src="https://img.shields.io/badge/macOS%20Apple%20Silicon-%E4%B8%8B%E8%BD%BD%20DMG-4B67B4?style=for-the-badge&logo=apple&logoColor=white&labelColor=2B3245"></a>&emsp;<a href="app/macos/README.md"><img alt="macOS 桌面版说明" src="https://img.shields.io/badge/macOS-%E8%AF%B4%E6%98%8E%E4%B8%8E%E6%9E%84%E5%BB%BA-4B67B4?style=for-the-badge&labelColor=2B3245"></a>
+</p>
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-zh-dark.webp">
@@ -10,10 +28,11 @@
 </p>
 
 <p align="center">
-  DeepSeek Harness 的移动客户端，支持 <b>Android · iOS · 鸿蒙（HarmonyOS）</b>（<a href="docs/guide/README.md">使用指南</a> · <a href="docs/architecture.md">架构</a>）。
+  DeepSeek Harness 的移动客户端，支持 <b>Android · iOS · 鸿蒙（HarmonyOS）</b>，本分支额外提供 <b>macOS（远程主机版）</b>（<a href="docs/guide/README.md">使用指南</a> · <a href="docs/architecture.md">架构</a>）。
 </p>
 
 <p align="center">
+  <a href="https://github.com/1103523042-svg/dsh-Go/releases/latest"><img alt="macOS 12+ (arm64)" src="https://img.shields.io/badge/macOS-12%2B%20arm64-4B67B4?style=flat-square&logo=apple&logoColor=white&labelColor=2B3245"></a>
   <a href="https://github.com/ccch1mneyyy/dsh-go/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
   <a href="app/ios/README.md"><img alt="iOS 15+" src="https://img.shields.io/badge/iOS-15%2B-4B67B4?style=flat-square&logo=apple&logoColor=white&labelColor=2B3245"></a>
   <a href="app/ohos/README.md"><img alt="HarmonyOS 7+" src="https://img.shields.io/badge/HarmonyOS-7%2B-4B67B4?style=flat-square&labelColor=2B3245"></a>
