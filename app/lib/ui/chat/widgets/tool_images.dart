@@ -175,10 +175,14 @@ class ToolImages extends ConsumerWidget {
 
     if (inline && sources.length == 1) {
       final source = sources.first;
+      final sizeKey = source.attachment != null
+          ? 'a:${sessionId ?? ''}:${source.attachment!.attachmentId}'
+          : 'p:${sessionId ?? ''}:${turn ?? ''}:${source.path ?? ''}';
       return LayoutBuilder(
         builder: (context, constraints) => Align(
           alignment: AlignmentDirectional.centerStart,
           child: _InlinePreview(
+            sizeKey: sizeKey,
             name: source.name,
             image: source.image,
             widthHint: source.attachment?.width,
@@ -447,6 +451,7 @@ class _MiniTile extends StatelessWidget {
                           allowUpscaling: false,
                         ),
                         fit: BoxFit.cover,
+                        gaplessPlayback: true,
                         errorBuilder: (_, _, _) => placeholder(),
                         frameBuilder: (context, child, frame, synchronous) {
                           if (frame == null && !synchronous) return placeholder();
@@ -462,8 +467,85 @@ class _MiniTile extends StatelessWidget {
   }
 }
 
+const _maxKnownInlineToolImageSizes = 256;
+final _knownInlineToolImageSizes = <String, Size>{};
+
+void _rememberInlineToolImageSize(String key, Size size) {
+  if (size.width <= 0 || size.height <= 0) return;
+  _knownInlineToolImageSizes.remove(key);
+  _knownInlineToolImageSizes[key] = size;
+  if (_knownInlineToolImageSizes.length > _maxKnownInlineToolImageSizes) {
+    _knownInlineToolImageSizes.remove(_knownInlineToolImageSizes.keys.first);
+  }
+}
+
+/// Learns the decoded size of an inline tool image once so scrolling it out of
+/// the viewport cache and back in keeps exact placeholder geometry (zero jump).
+class _ToolImageSizeProbe extends StatefulWidget {
+  const _ToolImageSizeProbe({required this.provider, required this.sizeKey, required this.child});
+
+  final ImageProvider provider;
+  final String sizeKey;
+  final Widget child;
+
+  @override
+  State<_ToolImageSizeProbe> createState() => _ToolImageSizeProbeState();
+}
+
+class _ToolImageSizeProbeState extends State<_ToolImageSizeProbe> {
+  ImageStream? _stream;
+  late final _listener = ImageStreamListener((info, _) {
+    _rememberInlineToolImageSize(
+      widget.sizeKey,
+      Size(info.image.width / info.scale, info.image.height / info.scale),
+    );
+    info.dispose();
+    _stop();
+  }, onError: (_, _) => _stop());
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _subscribe();
+  }
+
+  @override
+  void didUpdateWidget(_ToolImageSizeProbe oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.provider != widget.provider || oldWidget.sizeKey != widget.sizeKey) {
+      _subscribe();
+    }
+  }
+
+  void _subscribe() {
+    if (_knownInlineToolImageSizes.containsKey(widget.sizeKey)) {
+      _stop();
+      return;
+    }
+    _stop();
+    final stream = widget.provider.resolve(createLocalImageConfiguration(context));
+    _stream = stream;
+    stream.addListener(_listener);
+  }
+
+  void _stop() {
+    _stream?.removeListener(_listener);
+    _stream = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class _InlinePreview extends StatelessWidget {
   const _InlinePreview({
+    required this.sizeKey,
     required this.name,
     required this.image,
     required this.widthHint,
@@ -474,6 +556,7 @@ class _InlinePreview extends StatelessWidget {
     required this.onTap,
   });
 
+  final String sizeKey;
   final String name;
   final ImageProvider? image;
   final int? widthHint;
@@ -483,17 +566,23 @@ class _InlinePreview extends StatelessWidget {
   final double placeholderSize;
   final VoidCallback onTap;
 
-  Size _placeholderBox() {
-    final w = widthHint, h = heightHint;
-    if (w == null || h == null || w <= 0 || h <= 0) return Size.square(placeholderSize);
+  Size _fitSize(double w, double h) {
     final aspect = w / h;
-    var boxW = math.min(maxWidth, w.toDouble());
+    var boxW = math.min(maxWidth, w);
     var boxH = boxW / aspect;
     if (boxH > maxHeight) {
       boxH = maxHeight;
       boxW = boxH * aspect;
     }
     return Size(boxW.clamp(48.0, maxWidth), boxH.clamp(48.0, maxHeight));
+  }
+
+  Size _placeholderBox() {
+    final known = _knownInlineToolImageSizes[sizeKey];
+    if (known != null) return _fitSize(known.width, known.height);
+    final w = widthHint, h = heightHint;
+    if (w == null || h == null || w <= 0 || h <= 0) return Size.square(placeholderSize);
+    return _fitSize(w.toDouble(), h.toDouble());
   }
 
   @override
@@ -508,6 +597,17 @@ class _InlinePreview extends StatelessWidget {
     );
     final provider = image;
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    // Keep the ResizeImage decode target independent of transient layout width
+    // (window/sidebar resizes) so imageCache stays warm across rebuilds.
+    final resized = provider == null
+        ? null
+        : ResizeImage(
+            provider,
+            width: (AppSpace.readingWidth * dpr).ceil().clamp(1, 1024),
+            height: (maxHeight * dpr).ceil().clamp(1, 1024),
+            policy: ResizeImagePolicy.fit,
+            allowUpscaling: false,
+          );
     return Semantics(
       image: true,
       label: name,
@@ -528,24 +628,23 @@ class _InlinePreview extends StatelessWidget {
           position: DecorationPosition.foreground,
           child: Squircle.clip(
             radius: AppShape.sm,
-            child: provider == null
+            child: resized == null
                 ? placeholder()
                 : ConstrainedBox(
                     constraints: BoxConstraints(minWidth: 48, minHeight: 48, maxWidth: maxWidth, maxHeight: maxHeight),
-                    child: Image(
-                      image: ResizeImage(
-                        provider,
-                        width: (maxWidth * dpr).ceil().clamp(1, 1024),
-                        height: (maxHeight * dpr).ceil().clamp(1, 1024),
-                        policy: ResizeImagePolicy.fit,
-                        allowUpscaling: false,
+                    child: _ToolImageSizeProbe(
+                      provider: resized,
+                      sizeKey: sizeKey,
+                      child: Image(
+                        image: resized,
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => placeholder(),
+                        frameBuilder: (context, child, frame, synchronous) {
+                          if (frame == null && !synchronous) return placeholder();
+                          return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: child);
+                        },
                       ),
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => placeholder(),
-                      frameBuilder: (context, child, frame, synchronous) {
-                        if (frame == null && !synchronous) return placeholder();
-                        return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: child);
-                      },
                     ),
                   ),
           ),
@@ -607,6 +706,7 @@ class _Thumbnail extends StatelessWidget {
                               allowUpscaling: false,
                             ),
                             fit: BoxFit.contain,
+                            gaplessPlayback: true,
                             errorBuilder: (_, _, _) => placeholder(),
                             frameBuilder: (context, child, frame, synchronous) {
                               if (frame == null && !synchronous) return placeholder();

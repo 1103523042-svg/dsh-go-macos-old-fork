@@ -460,12 +460,25 @@ final artifactFilesProvider = Provider<ArtifactFiles>(
   ),
 );
 
+/// Keeps an auto-dispose thumbnail provider alive briefly across scroll
+/// evictions so scrolling past a tool image and back never refetches or
+/// collapses back to a placeholder. Cancelled on container disposal so widget
+/// tests never leave pending timers behind.
+void _keepThumbnailAlive(Ref ref) {
+  final link = ref.keepAlive();
+  Timer? release;
+  ref.onCancel(() => release = Timer(const Duration(minutes: 5), link.close));
+  ref.onResume(() => release?.cancel());
+  ref.onDispose(() => release?.cancel());
+}
+
 /// Chat thumbnails share the same immutable file as the turn's inline image.
 final turnArtifactThumbnailProvider = FutureProvider.autoDispose.family<ImageProvider?, (String, String, int)>((
   ref,
   key,
 ) async {
   final (sessionId, path, turn) = key;
+  _keepThumbnailAlive(ref);
   try {
     return await ref.watch(artifactFilesProvider).thumbnail(sessionId, path, turn: turn);
   } catch (_) {
@@ -476,6 +489,7 @@ final turnArtifactThumbnailProvider = FutureProvider.autoDispose.family<ImagePro
 /// [ArtifactFiles.thumbnail], cached per (session, path) while shown.
 final artifactThumbnailProvider = FutureProvider.autoDispose.family<ImageProvider?, (String, String)>((ref, key) async {
   final (sessionId, path) = key;
+  _keepThumbnailAlive(ref);
   try {
     return await ref.watch(artifactFilesProvider).thumbnail(sessionId, path);
   } catch (_) {

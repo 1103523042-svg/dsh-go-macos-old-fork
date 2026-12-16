@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -484,7 +485,8 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       _markFresh(previousKeys, hadPending: hadPending, loading: s.loading);
     }
 
-    if (s.pending.length > _lastPendingCount) {
+    final userPendingCount = s.pending.where((p) => !p.isAutomatic).length;
+    if (userPendingCount > _lastPendingCount) {
       // 自己刚发了消息:无论之前翻到哪,都回到底部。
       _pinned = true;
       _goingUp = false;
@@ -494,7 +496,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         _newCount.value = 0;
       });
     }
-    _lastPendingCount = s.pending.length;
+    _lastPendingCount = userPendingCount;
 
     if (!s.loading && _splitChosen && prepended) {
       // Restoring turn metadata can also change rows after a valid center.
@@ -994,18 +996,12 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
             children: [
               _veiled(
                 Listener(
-                  onPointerDown: (_) {
-                    _fingers++;
-                    _openingVersion = null;
-                    // The list stops where it is, under the finger.
-                    if (_gliding) {
-                      _stopGlide();
-                      _followWaiting = true;
-                    }
-                    _held = true;
-                  },
+                  onPointerDown: (_) => _onPointerDown(),
                   onPointerUp: (_) => _onFingerUp(),
                   onPointerCancel: (_) => _onFingerUp(),
+                  onPointerPanZoomStart: (_) => _onPointerPanZoomStart(),
+                  onPointerPanZoomEnd: (_) => _onFingerUp(),
+                  onPointerSignal: _onPointerSignal,
                   child: NotificationListener<ScrollMetricsNotification>(
                     onNotification: _onMetrics,
                     child: NotificationListener<ScrollNotification>(
@@ -1013,6 +1009,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
                       child: CustomScrollView(
                         controller: _scroll,
                         physics: _physics,
+                        cacheExtent: math.max(800.0, viewport),
                         // Material's stretch indicator moves the painted first
                         // row even while clamping physics holds its pixels.
                         scrollBehavior: ScrollConfiguration.of(context).copyWith(overscroll: false),

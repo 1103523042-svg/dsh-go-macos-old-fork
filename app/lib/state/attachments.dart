@@ -459,7 +459,7 @@ final sessionImageProvider = FutureProvider.autoDispose.family<Uint8List, (Strin
   // Scrolling a bubble out and back shouldn't refetch; let it go a bit later.
   final link = ref.keepAlive();
   Timer? release;
-  ref.onCancel(() => release = Timer(const Duration(seconds: 30), link.close));
+  ref.onCancel(() => release = Timer(const Duration(minutes: 5), link.close));
   ref.onResume(() => release?.cancel());
   ref.onDispose(() => release?.cancel());
   final bytes = (await client.attachment(sessionId, attachment)).bytes;

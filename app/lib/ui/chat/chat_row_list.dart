@@ -166,7 +166,7 @@ class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderSt
       _splitKey = null;
       _fresh.clear();
       _settling.clear();
-      _lastPendingCount = rows.whereType<PendingRow>().length;
+      _lastPendingCount = rows.whereType<PendingRow>().where((r) => !r.prompt.isAutomatic).length;
       _stopGlide();
       _pinned = true;
       _goingUp = false;
@@ -185,7 +185,7 @@ class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderSt
     _fresh.removeWhere((key, _) => !_index.containsKey(key));
     if (_splitChosen) _ChatListState._markFreshRows(_fresh, _rows, _split, previousKeys, hadPending: hadPending);
 
-    final pending = rows.whereType<PendingRow>().length;
+    final pending = rows.whereType<PendingRow>().where((r) => !r.prompt.isAutomatic).length;
     if (pending > _lastPendingCount) {
       // 自己刚发了消息:无论之前翻到哪,都回到底部。
       _pinned = true;
@@ -287,17 +287,12 @@ class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderSt
         return Stack(
           children: [
             Listener(
-              onPointerDown: (_) {
-                _fingers++;
-                // The list stops where it is, under the finger.
-                if (_gliding) {
-                  _stopGlide();
-                  _followWaiting = true;
-                }
-                _held = true;
-              },
+              onPointerDown: (_) => _onPointerDown(),
               onPointerUp: (_) => _onFingerUp(),
               onPointerCancel: (_) => _onFingerUp(),
+              onPointerPanZoomStart: (_) => _onPointerPanZoomStart(),
+              onPointerPanZoomEnd: (_) => _onFingerUp(),
+              onPointerSignal: _onPointerSignal,
               child: NotificationListener<ScrollMetricsNotification>(
                 onNotification: _onMetrics,
                 child: NotificationListener<ScrollNotification>(
@@ -305,6 +300,7 @@ class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderSt
                   child: CustomScrollView(
                     controller: _scroll,
                     physics: _physics,
+                    cacheExtent: math.max(800.0, viewport),
                     scrollBehavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
                     center: _centerKey,
                     anchor: anchor,

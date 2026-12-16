@@ -221,6 +221,47 @@ mixin _Following<T extends StatefulWidget> on State<T>, TickerProvider {
     _follow();
   }
 
+  void _onPointerDown() {
+    _fingers++;
+    _userTookOver();
+    // The list stops where it is, under the finger.
+    if (_gliding) {
+      _stopGlide();
+      _followWaiting = true;
+    }
+    _held = true;
+  }
+
+  void _onPointerPanZoomStart() {
+    _fingers++;
+    _userTookOver();
+    if (_gliding) {
+      _stopGlide();
+      _followWaiting = _pinned;
+    }
+    _held = false;
+  }
+
+  void _onPointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    final dy = event.scrollDelta.dy;
+    if (dy == 0) return;
+    _userTookOver();
+    _held = false;
+    _stopGlide();
+    if (dy < 0) {
+      // Desktop mouse wheel scrolling up toward history does not emit
+      // UserScrollNotification: unpin immediately so follow/glide never
+      // yanks the viewport back to the bottom.
+      _pinned = false;
+      _goingUp = true;
+      _followWaiting = false;
+    } else {
+      _goingUp = false;
+      _followWaiting = false;
+    }
+  }
+
   void _onFingerUp() {
     if (_fingers > 0) _fingers--;
     _resumeFollow();
@@ -316,9 +357,11 @@ mixin _Following<T extends StatefulWidget> on State<T>, TickerProvider {
     _reportScrolledUnder(metrics);
     if (n is UserScrollNotification) _held = false;
     if (n is UserScrollNotification && n.direction == ScrollDirection.forward) {
-      // 手指往下拖 = 往回看:立刻停止跟随,别和用户抢。
+      // 手指往下拖 / 触控板往上滚 = 往回看:立刻停止跟随,别和用户抢。
+      _stopGlide();
       _pinned = false;
       _goingUp = true;
+      _followWaiting = false;
     } else if (n is UserScrollNotification && n.direction == ScrollDirection.reverse) {
       _goingUp = false;
     } else if (_gliding) {
