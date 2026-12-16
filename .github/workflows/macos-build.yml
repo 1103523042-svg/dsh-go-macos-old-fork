@@ -60,9 +60,8 @@ jobs:
           echo "$FLUTTER_SHA256  $RUNNER_TEMP/$archive" | shasum -a 256 -c -
           mkdir -p ~/flutter-macos-sdk
           unzip -q "$RUNNER_TEMP/$archive" \
-            -x 'flutter/bin/cache/artifacts/engine/android-*/*' \
-            -x 'flutter/bin/cache/artifacts/engine/ios*/*' \
-            -d ~/flutter-macos-sdk
+            -d ~/flutter-macos-sdk \
+            -x 'flutter/bin/cache/artifacts/engine/android-*/*' 'flutter/bin/cache/artifacts/engine/ios*/*'
 
       - name: Save Flutter SDK cache
         if: steps.flutter-sdk.outputs.cache-hit != 'true'

@@ -1009,7 +1009,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
                       child: CustomScrollView(
                         controller: _scroll,
                         physics: _physics,
-                        cacheExtent: math.max(800.0, viewport),
+                        scrollCacheExtent: ScrollCacheExtent.pixels(math.max(800.0, viewport)),
                         // Material's stretch indicator moves the painted first
                         // row even while clamping physics holds its pixels.
                         scrollBehavior: ScrollConfiguration.of(context).copyWith(overscroll: false),

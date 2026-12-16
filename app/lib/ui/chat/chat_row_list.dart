@@ -300,7 +300,7 @@ class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderSt
                   child: CustomScrollView(
                     controller: _scroll,
                     physics: _physics,
-                    cacheExtent: math.max(800.0, viewport),
+                    scrollCacheExtent: ScrollCacheExtent.pixels(math.max(800.0, viewport)),
                     scrollBehavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
                     center: _centerKey,
                     anchor: anchor,
